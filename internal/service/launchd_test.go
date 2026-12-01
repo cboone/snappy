@@ -9,6 +9,128 @@ import (
 	"testing"
 )
 
+func TestServicePlistSurvivesCaskUpgrade(t *testing.T) {
+	cases := []struct {
+		name              string
+		symlinkedCaskroom bool
+		fromStagedBinary  bool
+	}{
+		{name: "Caskroom in prefix"},
+		{name: "symlinked Caskroom", symlinkedCaskroom: true},
+		{name: "direct Caskroom invocation", fromStagedBinary: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			testServicePlistSurvivesCaskUpgrade(t, tc.symlinkedCaskroom, tc.fromStagedBinary)
+		})
+	}
+}
+
+func testServicePlistSurvivesCaskUpgrade(t *testing.T, symlinkedCaskroom, fromStagedBinary bool) {
+	t.Helper()
+	home, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", home)
+	prefix := setupCaskroom(t, home, symlinkedCaskroom)
+	link := filepath.Join(prefix, "bin", "snappy")
+	stage := func(version string) string {
+		t.Helper()
+		binary := filepath.Join(prefix, "Caskroom", "snappy-tm", version, "snappy")
+		if err := os.MkdirAll(filepath.Dir(binary), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(binary, []byte(version), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		return binary
+	}
+	oldBinary := stage("0.11.2")
+	newBinary := stage("0.11.3")
+	if err := os.Symlink(oldBinary, link); err != nil {
+		t.Fatal(err)
+	}
+
+	invocation := link
+	if fromStagedBinary {
+		invocation = oldBinary
+	}
+	binaryPath, err := resolveBinaryPath(invocation)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plistPath, err := PlistPath(DefaultLabel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mockLaunchctl(t, []launchctlStep{
+		{args: []string{"bootout", serviceTarget(DefaultLabel)}},
+		{args: []string{"bootstrap", domainTarget(), plistPath}},
+	})
+	if err := Install(PlistConfig{Label: DefaultLabel, BinaryPath: binaryPath, LogDir: home}); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(oldBinary); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(link); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(newBinary, link); err != nil {
+		t.Fatal(err)
+	}
+	recorded := readBinaryFromPlist(plistPath)
+	want, err := filepath.EvalSymlinks(newBinary)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := filepath.EvalSymlinks(recorded)
+	if err != nil || got != want {
+		t.Fatalf("installed plist path after upgrade resolves to %q, %v, want %q", got, err, want)
+	}
+}
+
+func setupCaskroom(t *testing.T, home string, symlinked bool) string {
+	t.Helper()
+	prefix := filepath.Join(home, "Homebrew prefix")
+	if err := os.MkdirAll(filepath.Join(prefix, "bin"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if !symlinked {
+		return prefix
+	}
+	caskroom := filepath.Join(home, "Relocated Caskroom")
+	if err := os.Mkdir(caskroom, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(caskroom, filepath.Join(prefix, "Caskroom")); err != nil {
+		t.Fatal(err)
+	}
+	return prefix
+}
+
+func TestResolveBinaryPathKeepsRunningExecutableWhenCaskLinkDiffers(t *testing.T) {
+	prefix, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	running := filepath.Join(prefix, "Caskroom", "snappy-tm", "0.11.2", "snappy")
+	link := filepath.Join(prefix, "bin", "snappy")
+	for _, path := range []string{running, link} {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, nil, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := resolveBinaryPath(running)
+	if err != nil || got != running {
+		t.Fatalf("resolveBinaryPath(%q) = %q, %v, want %q", running, got, err, running)
+	}
+}
+
 func TestGeneratePlistBasic(t *testing.T) {
 	cfg := PlistConfig{
 		Label:      "com.cboone.snappy",
