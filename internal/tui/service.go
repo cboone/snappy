@@ -40,7 +40,7 @@ func (LaunchdController) Uninstall(label string) error {
 	return service.Uninstall(label)
 }
 
-// ResolveBinaryPath returns the canonical path of the running executable.
+// ResolveBinaryPath returns the executable path to record in the service plist.
 func (LaunchdController) ResolveBinaryPath() (string, error) {
 	return service.ResolveBinaryPath()
 }
