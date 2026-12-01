@@ -123,6 +123,14 @@ snappy service install
 
 That installs the `snappy` command, along with shell completions and a man page, and installs the background service so that Snappy runs every minute.
 
+If you use the background service, run `snappy service install` once after
+upgrading from cask version 0.11.2 or older. The older cask may remove the
+LaunchAgent during the upgrade. Reinstalling the service records Homebrew's
+stable `snappy` link for subsequent upgrades.
+
+Before a regular cask uninstall, run `snappy service uninstall` if you use the
+background service. A cask uninstall with `--zap` removes the service as well.
+
 ### Shell Script
 
 ```sh

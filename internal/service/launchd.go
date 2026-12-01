@@ -24,7 +24,7 @@ const DefaultLabel = "com.cboone.snappy"
 // PlistConfig holds the parameters for generating a launchd plist.
 type PlistConfig struct {
 	Label      string // launchd label (e.g., "com.cboone.snappy")
-	BinaryPath string // resolved absolute path to the snappy binary
+	BinaryPath string // absolute path to the snappy binary or its stable cask link
 	LogDir     string // directory for stdout/stderr log files
 	ConfigFile string // optional --config path; empty means use defaults
 }
@@ -90,18 +90,55 @@ func GeneratePlist(cfg PlistConfig) ([]byte, error) {
 	return data, nil
 }
 
-// ResolveBinaryPath returns the canonical absolute path of the currently
-// running executable, resolving any symlinks.
+// ResolveBinaryPath returns an absolute path to the running executable for use
+// in a LaunchAgent plist.
 func ResolveBinaryPath() (string, error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return "", fmt.Errorf("finding executable path: %w", err)
 	}
+	return resolveBinaryPath(exe)
+}
+
+func resolveBinaryPath(exe string) (string, error) {
 	resolved, err := filepath.EvalSymlinks(exe)
 	if err != nil {
 		return "", fmt.Errorf("resolving symlinks: %w", err)
 	}
+	versionDir := filepath.Dir(resolved)
+	caskDir := filepath.Dir(versionDir)
+	if filepath.Base(resolved) != "snappy" || filepath.Base(caskDir) != "snappy-tm" {
+		return resolved, nil
+	}
+
+	// Try the invocation path first because Caskroom itself may be a symlink.
+	for _, path := range []string{exe, resolved} {
+		prefix := caskPrefix(path)
+		if prefix == "" {
+			continue
+		}
+		staged := filepath.Join(prefix, "Caskroom", "snappy-tm", filepath.Base(versionDir), "snappy")
+		if target, err := filepath.EvalSymlinks(staged); err != nil || target != resolved {
+			continue
+		}
+		link := filepath.Join(prefix, "bin", "snappy")
+		if target, err := filepath.EvalSymlinks(link); err == nil && target == resolved {
+			return link, nil
+		}
+	}
 	return resolved, nil
+}
+
+func caskPrefix(path string) string {
+	dir := filepath.Dir(path)
+	if filepath.Base(dir) == "bin" {
+		return filepath.Dir(dir)
+	}
+	caskroom := filepath.Dir(filepath.Dir(dir))
+	if filepath.Base(caskroom) == "Caskroom" {
+		return filepath.Dir(caskroom)
+	}
+	return ""
 }
 
 // domainTarget returns the launchctl domain-target for the current user,
