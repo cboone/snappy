@@ -2,48 +2,12 @@
 
 [![Snappy the Swamp Protector vs The Rusty Clanker](./docs/images/scary-snappy-4x1.jpg)](https://snappy.sh)
 
-[![GitHub branch check runs](https://img.shields.io/github/check-runs/cboone/snappy/main?style=for-the-badge&label=tests&labelColor=f3eecd&color=81834a)](https://github.com/cboone/snappy/actions) [![Go Report Card](https://img.shields.io/badge/go%20report%20card-A+-important?style=for-the-badge&labelColor=f3eecd&color=81834a)](https://goreportcard.com/report/github.com/cboone/snappy) ![macOS 11+](https://img.shields.io/badge/macOS-11+-critical?style=for-the-badge&labelColor=f3eecd&color=b18655) [![MIT License](https://img.shields.io/github/license/cboone/snappy?style=for-the-badge&labelColor=f3eecd&color=b18655&)](./LICENSE)
+[![GitHub branch check runs](https://img.shields.io/github/check-runs/cboone/snappy/main?style=for-the-badge&label=tests&labelColor=f3eecd&color=81834a)](https://github.com/cboone/snappy/actions) [![Go Report Card](https://img.shields.io/badge/go%20report%20card-A+-important?style=for-the-badge&labelColor=f3eecd&color=81834a)](https://goreportcard.com/report/github.com/cboone/snappy) [![MIT License](https://img.shields.io/github/license/cboone/snappy?style=for-the-badge&labelColor=f3eecd&color=b18655&)](./LICENSE)
 
-[**Quick Start**](#quick-start) ・ [**Why Use Snappy?**](#why-use-snappy) ・ [**Installation**](#installation) ・ [**Usage**](#commands-and-options) ・ [**Restoring Files and Snapshots**](#restoring-files-and-snapshots) ・ [**Limitations**](#limitations) ・ [**Full ToC**](#table-of-contents)
-
-**Frequent, automatic, super fast, lightweight snapshot backups of your entire drive.** Snappy uses the macOS built-in snapshotting system to allow easy access to and rollbacks of individual files, directories, or the entire disk.
-
-`brew install cboone/tap/snappy-tm` then `snappy service install` and it's installed and snapshotting. Run `snappy` on its own to see the status of your snapshots, view your config, and mount your snapshot backups to restore files.
-
-**Snappy only runs on macOS.** It relies on [`tmutil`](https://man.freebsd.org/cgi/man.cgi?query=tmutil&manpath=macOS+26.3) and [APFS snapshots](https://eclecticlight.co/2026/01/31/explainer-snapshots-2/). If you're on Linux, [`zsh-auto-snapshot`](https://manpages.debian.org/trixie/zfs-auto-snapshot/zfs-auto-snapshot.8.en.html) is a good option (and is what inspired Snappy in the first place). AFAICT, it should work on pretty much any macOS version since 11 (macOS Big Sur), when [Time Machine](https://en.wikipedia.org/wiki/Time_Machine_%28macOS%29) began to use APFS snapshotting.
-
-> [!TIP]
-> **You don't need to use Time Machine for Snappy to work.** You can use [Time Machine's fancy UI](#using-time-machine-to-scrub-through-history) to view your backups and restore files if you want, or you can use [Snappy's snapshot mounting](#mounting-snapshots) to browse and restore your files via the Finder. None of the functionality requires Time Machine to be enabled, even using the Time Machine UI to view backups. You do get [a longer snapshot history](#configuring-time-machine) if you enable Time Machine local snapshots, but that's optional.
->
-> You barely even need Snappy, for that matter. It provides easy setup, handy config options (with good defaults), a TUI to view and manage your snapshots, commands to mount your snapshots, and a few other niceties. But at its core, Snappy's a glorified Bash script cron job. So much so that I've included a super simple Bash script you could use instead, if you want frequent snapshots without installing a binary and are happy using `tmutil`, `diskutil`, and `asr` to manage the rest: [`snappy-ez`](./bin/snappy-ez). More details on [how to use it](#snappy-ez) below.
-
-**AI usage:** Snappy is a 3 out of 5 on [my personal vibes scale](#vibes), meaning that the code and tests were written by LLMs micro-managed by me. Robot code; human architecture, design (in all senses), code review, and manual testing. I wrote this README; other docs are a mix. Read more about my use of LLMs and my workflow in [my AI transparency statement](#ai-transparency). Also see my note about [LLMs and copyright and licensing](#license).
-
-## Why Use Snappy?
-
-To add to your local hard drive's safety net. By default, Snappy tells macOS to take a complete snapshot of your drive every minute, then thins those snapshots down to 5 minute increments after 10 minutes. Then macOS thins backups older than 1 hour to hourly, then reduces the frequency to daily after 1 day, and weekly after 1 week.[<sup>✻</sup>](#how-time-machine-works)
-
-Thinning pauses while a Time Machine backup is running, so the backup can keep reading its snapshots. Snappy checks `tmutil status` before each deletion and logs when thinning is skipped. If backup status cannot be determined, thinning also pauses. The next thinning pass retries normally. This applies to the CLI, background service, TUI, and `snappy-ez`; snapshot creation continues as usual.
-
-```text
-now            -10 min          -1 hour          -1 day           -1 week
- ├────────────────┼────────────────┼────────────────┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╶╶╶
- │||||||||||||||||│ |  |  |  |  |  |   |   |    |   │        |       │
- │  every minute  │  every 5 min   │     hourly     │      daily     │  weekly
- ╰──────────── Snappy ─────────────┴────  macOS ────┴╌╌╌╌╌╌╌╌╌ Time Machine ╶╶╶
-```
-
-These snapshots are complete clones of your hard drive, stored exactly as it was at the moment the snapshot was taken. Because of the copy-on-write cloning technique they use, minimal storage is needed for each one. Megabytes or gigabytes per clone on a many-terabyte file system, typically. This is what allows you to save so many copies of everything on your drive.
-
-Hopefully you'll install Snappy and let it run and rarely think about it. But if something goes wrong, like an LLM agent deleting what it shouldn't, a ransomware attack encrypting your sensitive data, an installation gone bad, or just a simple mistake, you can easily restore your files, your directories, or even your entire drive.
-
-See below for more on [How Snappy Works](#how-snappy-works), [How to Configure Snapshot Frequency](#configuration), and [How to Restore Files and Snapshots](#restoring-files-and-snapshots).
-
-### Why Not Just Use Time Machine?
-
-You should [use Time Machine](https://support.apple.com/en-us/104984), it's great. You should use Time Machine both for its ability to create incremental backups on an external drive (its documented and marketed use) and for its ability to create local APFS snapshots. But the most often Time Machine will create local snapshots is once every hour. Snappy increases that frequency dramatically (and allows you to customize it).
-
-Is once every hour good enough for you? Then just use Time Machine, it's simple and works great. Want more? Use Snappy, it's also simple and automatic and is completely integrated into Time Machine's existing capabilities.
+Snappy is for Mac users who want more frequent local snapshots so they can
+recover earlier versions of their files. It uses Time Machine's local APFS
+snapshots and runs on macOS 12 Monterey or later. A Time Machine backup
+destination is optional. Keep a separate backup to recover from disk failure.
 
 ## Quick Start
 
@@ -53,75 +17,37 @@ Install Snappy via [Homebrew](https://brew.sh):
 brew install cboone/tap/snappy-tm
 ```
 
-Then start the background service so snapshots are taken automatically:
+Choose a command.
 
-```sh
-snappy service install
-```
+- List existing snapshots with `snappy list`.
+- Open the terminal interface with `snappy`. On a fresh install, it creates
+  and thins snapshots by default.
+- Take background snapshots with `snappy service install`. See
+  [background service](#background-service) for controls.
 
-That installs the `snappy` command, along with shell completions and a man page, and sets up Snappy to run every minute. Until something goes wrong, that's really all you need to do.
-
-To open Snappy's TUI, just run `snappy`. You'll see what snapshots have been taken and information about them, logs of all Snappy's and macOS's snapshot management activities. You can delete or thin snapshots to clear up space. Most importantly, you can mount snapshots as read-only local drives to browse and restore files.
-
-All of this can be done non-interactively as well via various [commands and options](#commands-and-options). Read more below, or run `snappy help` or `man snappy`. Also, see below for more on [How Snappy Works](#how-snappy-works), [How to Configure Snapshot Frequency](#configuration), and [How to Restore Files and Snapshots](#restoring-files-and-snapshots).
-
-## Table of Contents
-
-[**Introduction**](#snappy) ・ [**Why Use Snappy?**](#why-use-snappy) ・ [**Why Not Just Use Time Machine?**](#why-not-just-use-time-machine) ・ [**Quick Start**](#quick-start)<br>
-[**Restoring Files and Snapshots**](#restoring-files-and-snapshots) ・ [**Using Time Machine to Scrub Through History**](#using-time-machine-to-scrub-through-history) ・ [**Mounting Snapshots**](#mounting-snapshots) ・ [**Opening Previous File Revisions Within Apps**](#opening-previous-file-revisions-within-apps) ・ [**Restoring Your Entire Drive**](#restoring-your-entire-drive)<br>
-[**Installation**](#installation) ・ [**Homebrew**](#homebrew-recommended) ・ [**Shell Script**](#shell-script) ・ [**GH Release**](#gh-release) ・ [**Shell Completions**](#shell-completions)<br>
-[**Commands and Options**](#commands-and-options) ・ [**Interactive TUI**](#interactive-tui) ・ [**Background Service**](#background-service)<br>
-[**Configuration**](#configuration) ・ [**Generate a Config File**](#generate-a-config-file) ・ [**View Configuration**](#view-configuration) ・ [**Configuration Settings**](#configuration-settings) ・ [**Configuring Time Machine**](#configuring-time-machine)<br>
-[**How Snappy Works**](#how-snappy-works) ・ [**How Time Machine Works**](#how-time-machine-works)<br>
-[**snappy-ez**](#snappy-ez) ・ [**Download**](#download) ・ [**Run in the Foreground**](#run-in-the-foreground) ・ [**Run in the Background**](#run-in-the-background) ・ [**Customize**](#customize)<br>
-[**Background**](#background)<br>
-[**Limitations**](#limitations) ・ [**Comparison**](#comparison) ・ [**Open Questions**](#open-questions) ・ [**To Document**](#to-document)<br>
-[**Vibes**](#vibes) ・ [**AI Transparency**](#ai-transparency) ・ [**License**](#license)
+Without Homebrew, use the [shell installer](#shell-script) or
+download an archive from [GitHub Releases](https://github.com/cboone/snappy/releases).
 
 ## Restoring Files and Snapshots
 
-Using the Time Machine local snapshots gives you choices on how to undo errors and restore data. Again, none of these options requires that you [turn on Time Machine backups](#configuring-time-machine), though that does give you a longer snapshot history.
-
-TODO: Create screen recordings.
-
 ### Using Time Machine to Scrub Through History
 
-This is the fastest way to restore small numbers of files or directories.
-
-Open the directory you want to restore in the Finder, then open [the Time Machine app](https://support.apple.com/guide/mac-help/restore-files-mh11422/mac). (Via Spotlight is probably the easiest way.) Time Machine's fancy history browser will take over and you can move forward and back through the history of your file system. Select as much or as little as you'd like to restore (from one file to a whole disk) and click the `Restore` button.
-
-You can't open the files from within Time Machine, but you can use Quick Look on them to preview the contents. Double click, press space bar, or right click and choose `Quick Look`.
-
-### Mounting Snapshots
-
-TODO: Finalize in-Snappy commands and document.
-
-You can also use Disk Utility<sup>✻</sup> to view and manage snapshots. Select `Show APFS Snapshots` from the `View` menu to see the current list. Double click a snapshot and it will mount and open in the Finder. You can also rename and delete snapshots this way. Read more at [the Eclectic Light Company blog](https://eclecticlight.co/2021/11/09/disk-utility-now-has-full-features-for-managing-snapshots/).
-
-✻ `/Applications/Utilities/Disk Utility.app`
-
-TODO: Document using `diskutil`.
+Open the item's folder in Finder. Open Time Machine from Spotlight. Browse to
+the version you want, select the items, and click `Restore`.
+[Apple's Time Machine restore guide](https://support.apple.com/guide/mac-help/mh11422/mac).
 
 ### Opening Previous File Revisions Within Apps
 
-If you just need to restore an earlier version of a single file and that file is open in a native macOS app, then [the fastest way to roll it back](https://support.apple.com/guide/mac-help/view-and-restore-past-versions-of-documents-mh40710/26/mac/26) is to select `Revert To > Browse All Versions` from the `File` menu. You'll find yourself in a version of the Time Machine history scrubber, but just for that file. Click `Restore` to get that version back, or press `option`and click `Restore a Copy`to open that version in a new file.
-
-### Restoring Your Entire Drive
-
-TODO: Document GUI and `asr` procedures.
+In apps that save document versions, choose `File > Revert To > Browse All Versions`.
+Click `Restore` to return to the selected version. To open it as a new document,
+hold Option and click `Restore a Copy`.
+[Apple's guide to document versions](https://support.apple.com/guide/mac-help/mh40710/mac).
 
 ## Installation
 
-### Homebrew (Recommended)
+For a new Homebrew install, follow the [quick start](#quick-start).
 
-The simplest method is via [Homebrew](https://brew.sh):
-
-```sh
-brew install cboone/tap/snappy-tm
-snappy service install
-```
-
-That installs the `snappy` command, along with shell completions and a man page, and installs the background service so that Snappy runs every minute.
+### Homebrew Upgrades and Uninstallation
 
 If you use the background service, run `snappy service install` once after
 upgrading from cask version 0.11.2 or older. The older cask may remove the
@@ -140,16 +66,12 @@ curl -fsSL https://raw.githubusercontent.com/cboone/snappy/main/install.sh | bas
 To install a specific version:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/cboone/snappy/main/install.sh | bash -s -- --version v1.0.0
+curl -fsSL https://raw.githubusercontent.com/cboone/snappy/main/install.sh | bash -s -- --version v0.11.2
 ```
 
-### GH Release
-
-TODO: Document.
-
-```sh
-gh release ...
-```
+The installer defaults to `~/.local/bin`. If it's outside your `PATH`, try
+`~/.local/bin/snappy list` or follow the installer's instructions to add the
+directory to your `PATH`.
 
 ### Shell Completions
 
@@ -219,9 +141,16 @@ Running `snappy` with no command launches the interactive TUI:
 
 ![Snappy TUI showing the info panel, snapshot list, and log](./docs/images/tui-b1a8e61.png)
 
+### Inspecting Snapshots in Disk Utility
+
+Choose `View > Show APFS Snapshots` in Disk Utility, then select a volume to
+[list its snapshots](https://support.apple.com/guide/disk-utility/dskuf82354dc/mac).
+
 ### Background Service
 
-Snappy can run as a macOS LaunchAgent, taking snapshots and thinning old ones automatically in the background. The service starts at login and restarts if it exits unexpectedly.
+Snappy's macOS LaunchAgent starts at login and restarts if it exits unexpectedly.
+By default, it takes snapshots every minute and targets five-minute gaps when
+thinning snapshots at least ten minutes old.
 
 #### Install the Background Service
 
@@ -245,7 +174,9 @@ This generates a launchd plist, loads it, and starts the service immediately. Yo
 
 #### TUI and Service Coexistence
 
-Only one auto-snapshot routine runs at a time. When the background service is active, the TUI detects it and disables its own auto-snapshot loop. The TUI header shows "service" next to the auto-snapshot indicator so you know the background service is handling it. You can still use the TUI to create manual snapshots, browse snapshot history, mount snapshots, and manage thinning.
+Installing the background service disables automatic snapshots in the TUI,
+even when the service is stopped. The TUI shows the service status and still
+lets you take snapshots manually and browse the snapshot list.
 
 ## Configuration
 
@@ -285,23 +216,8 @@ snappy config
 | `thin_age_threshold`     | `SNAPPY_THIN_AGE_THRESHOLD`     | `600s`    | Age before snapshots are thinned   |
 | `thin_cadence`           | `SNAPPY_THIN_CADENCE`           | `300s`    | Minimum gap kept when thinning     |
 
-### Configuring Time Machine
-
-TODO: Write.
-
-## How Snappy Works
-
-TODO: Write.
-
-### How Time Machine Works
-
-```text
-now            -1 hour          -1 day           -1 week
- ├────────────────┼────────────────┼────────────────┼────╶╶╶╶╶╶
- │                |   |   |    |   │        |       │
- │                │     hourly     │      daily     │  weekly
- ╰────────────────┴────────── Time Machine ─────────┴────╶╶╶╶╶╶
-```
+Thinning pauses during Time Machine backups or when Snappy cannot
+determine backup status. Snapshot creation continues.
 
 ## snappy-ez
 
@@ -341,48 +257,6 @@ Edit the constants at the top of the script:
 | `SNAPSHOT_INTERVAL`  | `60`    | Seconds between snapshots                     |
 | `THIN_AGE_THRESHOLD` | `600`   | Snapshots younger than this are never thinned |
 | `THIN_CADENCE`       | `300`   | Minimum gap between kept old snapshots        |
-
-## Background
-
-I began building it to replicate the functionality of [`zsh-auto-snapshot`](https://manpages.debian.org/trixie/zfs-auto-snapshot/zfs-auto-snapshot.8.en.html), which allows Linux users (who are using [the zfs filesystem](https://en.wikipedia.org/wiki/ZFS)) to...
-
-TODO: Write.
-
-## Limitations
-
-TODO: Write.
-
-## Comparison
-
-There are other good tools that provide similar functionality.
-
-TODO: Write.
-
-## Open Questions
-
-Details I haven't yet resolved with my own experimentation and haven't found definitive answers for on the web:
-
-- [ ] How does TM manage local snapshots when the remote backup disk isn't connected?
-  - [ ] Does it keep taking hourly snapshots?
-  - [ ] How does it manage thinning?
-- [ ] Is a new snapshot taken every time you manually trigger a TM backup?
-- [ ] Can non-system drives be handled in the same way?
-- [ ] Can snapshots be transferred, à la zfs?
-- [ ] Do the TM backup exclusions apply to local snapshots?
-- [ ] It appears that without TM local backups enabled, macOS prevents snapshots from being kept longer than 24 hours. Is this still true with TM local backups only enabled? With remote backups only enabled?
-- [ ] How long does TM keep the weekly snapshots?
-
-## To Document
-
-- [ ] Using `asr`, `diskutil`, `tmutil`
-
-## Vibes
-
-TODO: Write.
-
-## AI Transparency
-
-TODO: Write.
 
 ## License
 
