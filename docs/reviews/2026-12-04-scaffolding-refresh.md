@@ -43,8 +43,8 @@ record the release for each SHA.
   already had the expected structure. The contributor and repository guides
   needed command corrections. The shared agent guide receives only the audited
   command and command-comment changes.
-- CI uses the `v4.1.0` reusable workflow template pins. The direct checkout and
-  setup-go references use verified releases in the template's v6 line. The
+- CI uses the `v6.0.0` reusable workflows and Scrut setup action. The direct
+  checkout and setup-go references use verified releases in their v6 lines. The
   text lint job reads npm tool versions from the committed lockfile. The CI
   triggers still cover README, man-page, and Scrut changes.
 - Dependabot config schedules weekly updates for workflow, Go module, and npm
@@ -55,6 +55,23 @@ record the release for each SHA.
   branch. The local snapshot succeeded with publishing disabled. Both macOS
   archives matched their checksums and contained the binary, man page, and four
   shell completions. The pinned Actions wrapper uses GoReleaser 2.18.2.
+
+## gh-actions Reference Audit
+
+The full branch diff has six `cboone/gh-actions` uses. Each pins commit
+`185c2dcbdbab13f26fa88412f7e972a958dbb135` and carries a `v6.0.0` comment.
+
+| Caller | Reference checked |
+| --- | --- |
+| CI, `ci` | `.github/workflows/run-go-ci.yml` |
+| CI, `text-lint` | `.github/workflows/lint-text.yml` |
+| CI, `shell-lint` | `.github/workflows/lint-shell.yml` |
+| CI, `github-lint` | `.github/workflows/lint-github-actions.yml` |
+| CI, `test-scrut` | `actions/set-up-scrut` |
+| Release, `release` | `.github/workflows/release-go-binaries.yml` |
+
+The Scrut setup action's executable definition is identical at the previous
+and current pins. The only change in its directory is in the README.
 
 <!-- checked-plants:start -->
 
