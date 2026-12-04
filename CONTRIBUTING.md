@@ -22,9 +22,8 @@ Please note that this project has a [Code of Conduct](CODE_OF_CONDUCT.md). By pa
 
 - Node.js/npx (for markdownlint-cli2 and prettier)
 - actionlint (for GitHub Actions workflow linting)
+- mandoc (for man-page linting)
 - shfmt (for shell script formatting)
-
-Without these, you can use `make lint-go` and `make vet` for Go-only checks.
 
 ### Getting Started
 
@@ -48,8 +47,9 @@ make lint
 
 ## Code Style
 
-- Run `make lint` before committing (or `make lint-go && make vet` if you don't have the [optional tools](#optional-for-full-linting-and-formatting))
-- Run `make fmt` to format code
+- Run `make lint-all` with the optional lint tools. Use `make lint` for Go linting.
+- Check Go formatting with `make fmt`. With Node.js and shfmt installed,
+  format Go, JSON, YAML, and shell files with `make format`.
 
 ## Commit Messages
 
@@ -87,7 +87,7 @@ chore: update linter to latest version
 1. Create a feature branch
 1. Make your changes
 1. Ensure tests pass: `make test`
-1. Ensure linting passes: `make lint` (or `make lint-go && make vet`)
+1. Run the [lint checks](#code-style)
 1. Submit a pull request
 
 ### Branch Naming
