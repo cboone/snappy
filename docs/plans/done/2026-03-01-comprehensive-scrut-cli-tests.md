@@ -108,7 +108,7 @@ Key insight:
 3. Create `tests/scrut/config.md`
 4. Create `tests/scrut/startup.md`
 5. Run `make test-scrut` to verify all tests pass
-6. Run `make lint` and `make fmt-check` to verify formatting/linting
+6. Run `make lint-all` and `make format-check` to verify formatting/linting
 7. Invoke `write-scrut-tests` skill for style review
 
 ## Files to modify
@@ -132,8 +132,8 @@ Key insight:
 ## Verification
 
 1. `make test-scrut` passes locally (macOS)
-2. `make lint` passes (markdownlint accepts new files)
-3. `make fmt-check` passes (Prettier formatting)
+2. `make lint-md` passes (markdownlint accepts new files)
+3. `make format-check` passes (Prettier formatting)
 4. CI passes on macOS runner
 
 ## Test inventory after implementation

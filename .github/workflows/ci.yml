@@ -28,36 +28,48 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   ci:
-    uses: cboone/gh-actions/.github/workflows/run-go-ci.yml@844bf31d4ec26df9d0aa531e79d8c3fccf9f0638 # v3.1.0
+    uses: cboone/gh-actions/.github/workflows/run-go-ci.yml@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
     with:
+      go-version-file: go.mod
       runs-on: macos-latest
       run-lint: true
       run-build: true
       run-format-check: true
+      timeout-minutes: 15
 
   text-lint:
-    uses: cboone/gh-actions/.github/workflows/text-lint.yml@v1
+    uses: cboone/gh-actions/.github/workflows/lint-text.yml@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
+    with:
+      use-consumer-versions: true
+      timeout-minutes: 10
 
   shell-lint:
-    uses: cboone/gh-actions/.github/workflows/lint-shell.yml@844bf31d4ec26df9d0aa531e79d8c3fccf9f0638 # v3.1.0
+    uses: cboone/gh-actions/.github/workflows/lint-shell.yml@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
+    with:
+      timeout-minutes: 15
 
   github-lint:
-    uses: cboone/gh-actions/.github/workflows/lint-github-actions.yml@844bf31d4ec26df9d0aa531e79d8c3fccf9f0638 # v3.1.0
+    uses: cboone/gh-actions/.github/workflows/lint-github-actions.yml@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
+    with:
+      timeout-minutes: 10
 
   test-scrut:
     name: Test CLI (Scrut)
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
           go-version-file: go.mod
 
-      - uses: cboone/gh-actions/actions/set-up-scrut@844bf31d4ec26df9d0aa531e79d8c3fccf9f0638 # v3.1.0
+      - uses: cboone/gh-actions/actions/set-up-scrut@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
 
       - name: Run scrut CLI tests
         run: make test-scrut
@@ -76,7 +88,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Run install.sh against a real release
         env:

@@ -290,4 +290,4 @@ on the intentional duplication and design differences from the TUI version.
    - `snappy run --json` fails fast with an unsupported/unknown flag error
    - transient `tmutil` failures during `snappy run` are logged and loop continues
 1. `make lint` -- no lint errors
-1. `make fmt-check` -- formatting clean
+1. `make format-check` -- formatting clean
