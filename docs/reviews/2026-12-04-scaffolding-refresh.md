@@ -71,7 +71,9 @@ The full branch diff has six `cboone/gh-actions` uses. Each pins commit
 | Release, `release` | `.github/workflows/release-go-binaries.yml` |
 
 The Scrut setup action's executable definition is identical at the previous
-and current pins. The only change in its directory is in the README.
+CI pin, `v4.1.0` (`bbe15187a1a8c60caded9295d1d2d90338a0bb93`), and the
+`v6.0.0` pin above. The README is the only file in the action's directory
+that changed between those revisions.
 
 <!-- checked-plants:start -->
 
