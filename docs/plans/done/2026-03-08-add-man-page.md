@@ -136,7 +136,7 @@ Add man page references where appropriate:
 
 1. `mandoc -Tlint docs/snappy.1` reports no warnings
 2. `man ./docs/snappy.1` renders correctly in the terminal
-3. `make man-lint` passes
-4. `make lint` passes (including man-lint)
+3. `make lint-man` passes (the implementation steps refer to it as `man-lint`)
+4. `make lint-all` passes (including lint-man)
 5. `goreleaser release --snapshot --skip=publish` produces an archive containing the man page at the expected path
 6. Existing tests still pass (`make test-all`)

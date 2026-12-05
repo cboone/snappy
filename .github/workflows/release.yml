@@ -13,8 +13,10 @@ concurrency:
 
 jobs:
   release:
-    uses: cboone/gh-actions/.github/workflows/release-go-binaries.yml@844bf31d4ec26df9d0aa531e79d8c3fccf9f0638 # v3.1.0
+    uses: cboone/gh-actions/.github/workflows/release-go-binaries.yml@185c2dcbdbab13f26fa88412f7e972a958dbb135 # v6.0.0
     with:
+      go-version-file: go.mod
       runs-on: macos-latest
+      timeout-minutes: 30
     secrets:
       HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}

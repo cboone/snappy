@@ -59,8 +59,8 @@ make test-all          # All tests (unit + scrut + scrut-ez)
 Lint:
 
 ```bash
-make lint          # Run all linters (golangci-lint, markdownlint, actionlint)
-make lint-go       # Run golangci-lint only
+make lint-all      # Lint Go, Markdown, Actions, and the man page (mandoc)
+make lint          # Run golangci-lint only
 make lint-md       # Lint Markdown files
 make lint-actions  # Lint GitHub Actions workflows
 make vet           # Run go vet
@@ -69,8 +69,8 @@ make vet           # Run go vet
 Format:
 
 ```bash
-make fmt           # Format all code (Go, Markdown, JSON, YAML, shell)
-make fmt-check     # Check formatting without modifying files (used in CI)
+make format        # Format Go, JSON, YAML, and shell files (skips Markdown)
+make format-check  # Check formatting without modifying files (used in CI)
 ```
 
 See all targets:

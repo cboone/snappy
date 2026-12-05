@@ -129,7 +129,7 @@ Usage (starts at line 47). Contents:
 
 1. `shellcheck bin/snappy-ez` passes (with `enable=all` per `.shellcheckrc`)
 2. `shfmt -d bin/snappy-ez` produces no diff
-3. `make fmt-check` passes
+3. `make format-check` passes
 4. `make lint-md` passes for README changes
 5. Manual test on macOS: run `bin/snappy-ez`, confirm it creates a snapshot,
    logs state, and exits cleanly on Ctrl-C

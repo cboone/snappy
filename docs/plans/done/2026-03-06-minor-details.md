@@ -176,7 +176,7 @@ After each commit:
 ```bash
 make test           # Go unit tests
 make test-scrut     # Scrut CLI tests
-make lint           # golangci-lint, markdownlint, actionlint
+make lint-all       # golangci-lint, markdownlint, actionlint, mandoc
 ```
 
 After all commits:
