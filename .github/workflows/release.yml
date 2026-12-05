@@ -16,5 +16,6 @@ jobs:
     uses: cboone/gh-actions/.github/workflows/release-go-binaries.yml@844bf31d4ec26df9d0aa531e79d8c3fccf9f0638 # v3.1.0
     with:
       runs-on: macos-latest
+      goreleaser-version: "2.20.4"
     secrets:
       HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
