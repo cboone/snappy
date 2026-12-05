@@ -63,7 +63,7 @@ homebrew_casks:
       post:
         install_steps: |
           on_macos do
-            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/snappy"], must_succeed: false
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/snappy"]
             mkdir_p "etc/bash_completion.d", base: :homebrew_prefix
             copy "completions/snappy.bash", "etc/bash_completion.d/snappy", target_base: :homebrew_prefix
             mkdir_p "share/zsh/site-functions", base: :homebrew_prefix
