@@ -17,6 +17,7 @@ jobs:
     with:
       go-version-file: go.mod
       runs-on: macos-latest
+      goreleaser-version: "2.20.4"
       timeout-minutes: 30
     secrets:
       HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}

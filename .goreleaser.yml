@@ -56,21 +56,21 @@ homebrew_casks:
       - snappy
     manpages:
       - share/man/man1/snappy.1
-    url:
-      verified: "github.com/cboone/snappy"
     # Literal \n sequences are used because GoReleaser's cask template splits multi-line
     # caveats into separate Ruby expressions, causing only the last line to display.
     caveats: 'To run snappy automatically in the background:\n  snappy service install\n\nTo stop the background service:\n  snappy service uninstall'
     hooks:
       post:
-        install: |
-          system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/snappy"]
-          system_command "/bin/mkdir", args: ["-p", "#{HOMEBREW_PREFIX}/etc/bash_completion.d"]
-          system_command "/bin/cp", args: ["#{staged_path}/completions/snappy.bash", "#{HOMEBREW_PREFIX}/etc/bash_completion.d/snappy"]
-          system_command "/bin/mkdir", args: ["-p", "#{HOMEBREW_PREFIX}/share/zsh/site-functions"]
-          system_command "/bin/cp", args: ["#{staged_path}/completions/_snappy", "#{HOMEBREW_PREFIX}/share/zsh/site-functions/_snappy"]
-          system_command "/bin/mkdir", args: ["-p", "#{HOMEBREW_PREFIX}/share/fish/vendor_completions.d"]
-          system_command "/bin/cp", args: ["#{staged_path}/completions/snappy.fish", "#{HOMEBREW_PREFIX}/share/fish/vendor_completions.d/snappy.fish"]
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/snappy"]
+            mkdir_p "etc/bash_completion.d", base: :homebrew_prefix
+            copy "completions/snappy.bash", "etc/bash_completion.d/snappy", target_base: :homebrew_prefix
+            mkdir_p "share/zsh/site-functions", base: :homebrew_prefix
+            copy "completions/_snappy", "share/zsh/site-functions/_snappy", target_base: :homebrew_prefix
+            mkdir_p "share/fish/vendor_completions.d", base: :homebrew_prefix
+            copy "completions/snappy.fish", "share/fish/vendor_completions.d/snappy.fish", target_base: :homebrew_prefix
+          end
     zap:
       launchctl:
         - com.cboone.snappy
