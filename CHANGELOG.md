@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.3] - 2026-12-09
+
+### Changed
+
+- Reorganize the README around installation and first use (#127).
+- Refresh CI workflow pins, limit CI token permissions, and configure Dependabot (#128).
+
+### Fixed
+
+- Use Homebrew's stable binary link so the background service survives subsequent cask upgrades (#124).
+- Use declarative Homebrew cask install steps for quarantine cleanup and shell completions (#132).
+
 ## [0.11.2] - 2026-11-18
 
 ### Fixed
@@ -402,7 +414,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Add shellcheckrc with all checks enabled
 
-[unreleased]: https://github.com/cboone/snappy/compare/v0.11.2...HEAD
+[unreleased]: https://github.com/cboone/snappy/compare/v0.11.3...HEAD
+[0.11.3]: https://github.com/cboone/snappy/compare/v0.11.2...v0.11.3
 [0.11.2]: https://github.com/cboone/snappy/compare/v0.11.1...v0.11.2
 [0.11.1]: https://github.com/cboone/snappy/compare/v0.10.0...v0.11.1
 [0.10.0]: https://github.com/cboone/snappy/compare/v0.9.0...v0.10.0

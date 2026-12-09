@@ -66,7 +66,7 @@ curl -fsSL https://raw.githubusercontent.com/cboone/snappy/main/install.sh | bas
 To install a specific version:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/cboone/snappy/main/install.sh | bash -s -- --version v0.11.2
+curl -fsSL https://raw.githubusercontent.com/cboone/snappy/main/install.sh | bash -s -- --version v0.11.3
 ```
 
 The installer defaults to `~/.local/bin`. If it's outside your `PATH`, try
